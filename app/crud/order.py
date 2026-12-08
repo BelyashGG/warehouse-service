@@ -1,6 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from sqlalchemy.orm import selectinload # <-- Добавили
+from sqlalchemy.orm import selectinload
 from app.models.product import Product
 from app.models.order import Order, OrderItem, OrderStatus
 from app.schemas.order import OrderCreate
@@ -39,18 +39,15 @@ async def create_order(db: AsyncSession, order_in: OrderCreate) -> Order:
         db.add(db_item)
 
     await db.commit()
-    # Явно подгружаем items для ответа
     await db.refresh(db_order, ["items"])
     return db_order
 
 async def get_order(db: AsyncSession, order_id: int) -> Order | None:
-    # Добавили selectinload(Order.items)
     stmt = select(Order).options(selectinload(Order.items)).where(Order.id == order_id)
     result = await db.execute(stmt)
     return result.scalar_one_or_none()
 
 async def cancel_order(db: AsyncSession, order_id: int) -> Order | None:
-    # Добавили selectinload(Order.items)
     stmt = select(Order).options(selectinload(Order.items)).where(Order.id == order_id).with_for_update()
     result = await db.execute(stmt)
     order = result.scalar_one_or_none()
